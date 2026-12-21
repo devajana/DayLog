@@ -36,8 +36,15 @@ What the browser flows cover (each also fails on any page error or console error
 12. Settings: 15-minute check-ins apply to the next timer; CSV download (header, escaping, formula defusing); backup download, wipe the browser, restore.
 13. Two tabs stay in step.
 
+**WebKit (Safari's engine), 2026-12-21:** the same build, served at `/DayLog/` like GitHub Pages, driven through
+WebKitGTK 2.52 (MiniBrowser + WebDriver, Safari 605.1.15 user agent) at 390×844 by `web/tests/webkit/flows.py`:
+**8 of 8 flows passed** (profiles and reload, timer with subject/activity/note, switch confirmation, check-in answered
+and ignored with end-time fix via the date-time picker, page hidden 2 hours then "I stopped earlier", history manual
+entry/edit/search/delete/undo, goals, charts and categories). Screens rendered the same as in Chrome. Playwright's own
+WebKit build couldn't be downloaded here (blocked host), so these flows use Selenium instead.
+
 **Not verified (no device here):**
-- Safari on iPhone and iPad: Add to Home Screen, full-screen launch, the icon, offline start, and how iOS treats storage for a Home Screen app. Chrome on Android likewise.
+- Safari on an actual iPhone or iPad (WebKitGTK is the same engine but not iOS Safari): Add to Home Screen, full-screen launch, the icon, offline start, and how iOS treats storage for a Home Screen app. Chrome on Android likewise.
 - The service worker (offline) and background notifications: they only run on https, so they get their first real run on GitHub Pages.
 - The GitHub Pages deployment itself: the workflow file is written but runs only after Pages is turned on.
 - The Swift app is unchanged and was not rebuilt.
