@@ -2,6 +2,46 @@
 
 **Gate rule (from the plan):** a milestone is not done until every item in its checklist is ticked. The next one does not start before that.
 
+## Update: web version (M10), 2026-12-21
+
+| Check | Result |
+|---|---|
+| Unit and storage tests (`cd web && npm test`, Vitest, jsdom, time zone America/New_York so DST days are covered) | **82 passed, 0 failed** |
+| Line coverage of `web/src/core` (`npm run coverage`) | **99.5% lines, 98.4% statements, 93.6% branches** |
+| Browser flows (`npm run e2e`, Playwright driving Chrome 158 at an iPhone-sized 390×844 viewport, against the production build) | **13 passed, 0 failed** |
+| Type check and production build (`npm run build`) | **Pass** (about 99 KB of JavaScript, 30 KB gzipped) |
+
+What the unit and storage tests cover:
+- **Store:** all-or-nothing writes, reads see pending writes, copies (no accidental edits), read-only reads, save failures reported, subscribers, reload. **IndexedDB** (fake-indexeddb): every table round-trips and survives reopening; other tabs are told about changes.
+- **Profiles and categories:** seeding, name rules (empty, 41 characters, duplicates ignoring case), rename, delete cascades (and only for that profile), settings validation; category and sub category add, rename, color and icon, archive (not with a running timer), restore at the end, archived names reserved, reorder with an exact list, delete only without history (cascading to sub categories and goals), first-subject prompt.
+- **Timer:** start, stop at the tap, one running session, stop-and-start in one write (a failed switch keeps the old one), validation of category, subject and activity (archived, other profile), last choices, notes (trim, empty, 2,000 limit), end time fixes, "I stopped earlier".
+- **Check-ins (web rules):** nothing before the interval; shown and answered; shown and ignored ends at the due time exactly one interval later (not a second before); answering too late ends instead; check-ins missed while the page was closed never end a session by themselves and "Still going" answers all of them; a check-in first shown on return gets a fresh window and still reads as "missed".
+- **Editing and history:** manual entry rules, overlaps (running counts to now), edits keeping archived unchanged choices, auto-ended mark kept, running-session edits, delete and undo (running one restored ended if another started), notes search (prefix, case, accents, operators as text).
+- **Summaries:** day totals and breakdowns, midnight split, running to now, zero-length sessions, weeks with any first day, months, best day, archived and unknown categories, 23- and 25-hour DST days.
+- **Goals:** start of period, validation, session goals (10-minute minimum, start in period, sub category filter, running timer), time goals split at edges, versioning (past weeks keep the old target), in-place schedule edits, pause, archive, delete, one-off goals, history and all wording.
+- **CSV and backup:** RFC 4180 escaping, formula defusing, local times, multi-day end, running and auto-ended rows, file names; backup round trip to an empty device, re-import changes nothing, newer rows win, a second running session is skipped, old rows get defaults, non-backups refused.
+
+What the browser flows cover (each also fails on any page error or console error):
+1. Profiles: create, duplicate name refused, second profile, data kept apart, active profile remembered after reload, rename, delete.
+2. Timer: add a subject from the start sheet, start with subject and activity, live clock, survives a reload, stop, note, last choices pre-selected.
+3. Starting another timer asks first: Cancel keeps the old one; Stop and start switches and opens the note sheet.
+4. Discard after stopping, then Undo.
+5. Check-ins: prompt after 30 minutes, Still going, second prompt ignored for 31 minutes ends the session at the check-in, banner, Auto-ended badge, Edit end time.
+6. Page hidden for 2 hours (phone locked): nothing ends; on return the "has been running since" question appears; "I stopped earlier" ends it at the first check-in.
+7. History: week strip and totals, day view, manual entry, overlap warning, edit a note, search, delete with undo.
+8. Manual entry with the end before the start shows a clear error.
+9. Goals: create (stepper, period), edit to sessions, shown on Today and the start sheet, "+1 session, now 1 of 3 sessions" on stop, pause, delete.
+10. Charts: week and month totals, best day, previous and next.
+11. Settings: add a category (duplicate refused), emoji icon, reorder, add an activity, archive and restore; Today follows the order.
+12. Settings: 15-minute check-ins apply to the next timer; CSV download (header, escaping, formula defusing); backup download, wipe the browser, restore.
+13. Two tabs stay in step.
+
+**Not verified (no device here):**
+- Safari on iPhone and iPad: Add to Home Screen, full-screen launch, the icon, offline start, and how iOS treats storage for a Home Screen app. Chrome on Android likewise.
+- The service worker (offline) and background notifications: they only run on https, so they get their first real run on GitHub Pages.
+- The GitHub Pages deployment itself: the workflow file is written but runs only after Pages is turned on.
+- The Swift app is unchanged and was not rebuilt.
+
 ## Update: goals (M8.2)
 
 | Check | Result |

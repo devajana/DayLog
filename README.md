@@ -1,3 +1,5 @@
+> **Web version:** DayLog also runs as a website that installs on the iPhone Home Screen. See [`web/README.md`](web/README.md).
+
 # DayLogCore
 
 The data layer and app logic for **DayLog**, an offline-first iOS time logger (Study / Workout sessions with sub categories,

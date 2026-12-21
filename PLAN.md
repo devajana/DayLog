@@ -1,6 +1,11 @@
-# DayLog: Implementation Plan (v10)
+# DayLog: Implementation Plan (v11)
 
 An offline-first iOS time logger. Users start and stop timed sessions for categories (initially **Study** and **Workout**), pick a sub category when they start, add optional notes when they stop, get a check-in notification every 30 minutes while a timer runs, and see daily totals and history. Two users, data stored on-device, built to grow (sync backend and extension come much later).
+
+> **2026-12-21 (v11): DayLog also runs as a website.** Installing the iOS build didn't work out, so Prak asked for a
+> website on the cheapest hosting. The web version lives in `web/` (TypeScript, Preact, IndexedDB), follows the same
+> rules as the iOS core, and is hosted for free on GitHub Pages. It installs on the iPhone Home Screen and works offline.
+> See milestone M10 and decisions 36 to 41. The Swift code stays as it is.
 
 **Working rule:** no milestone is "done" until its test gate (section 8) passes. We do not start the next milestone before that.
 
@@ -565,6 +570,17 @@ Prak chose "Include Goals now" on 2026-12-18.
 - [x] Start sheet "Counts toward", goal lines on the running timer, "Goal progress" on Session complete ("+42m, now 8h 2m of 10h")
 - [x] Tests (35 new) and deliberate-breakage checks
 
+### M10: Web version (built 2026-12-21; device checks pending)
+Prak couldn't install the iOS build and asked for a website on the cheapest hosting.
+- [x] `web/src/core`: the iOS core rules ported to TypeScript (profiles, categories, sub categories, timer, check-ins, editing, search, summaries, goals, CSV), plus backup and restore
+- [x] Storage: IndexedDB in the browser (one object store per table, same columns in camelCase, UUIDs, `updatedAt`, soft deletes); open tabs stay in step
+- [x] Screens: profile picker, Today, start sheet, switch confirmation, running timer, session complete, check-in prompt, auto-end banner, History (week and day, search, manual entry, edit, delete with undo), Goals, Charts, Settings (profile, categories, check-in interval, week start, CSV, backup, install help)
+- [x] Installable (web app manifest, Home Screen icon from the iOS icon) and offline (service worker)
+- [x] Hosting: GitHub Pages from the `gh-pages` branch, built and published by `.github/workflows/web.yml` on every push to `main`
+- [x] Tests: 82 unit and storage tests (Vitest, 98% line coverage of `web/src/core`), 13 browser flows (Playwright, Chrome)
+- [ ] Prak: turn on GitHub Pages once (Settings > Pages > Deploy from a branch > `gh-pages`), then open the site on both iPhones and Add to Home Screen
+- [ ] Device checks in Safari on iPhone (see TESTING.md, "Not verified")
+
 ### M9: Later
 - Distribution to the second phone (TestFlight requires the Apple Developer Program); handled later
 - Backend with accounts and sync (rows are already UUID-keyed with `updated_at` and soft deletes)
@@ -610,6 +626,12 @@ Prak chose "Include Goals now" on 2026-12-18.
 | 33 | What counts toward a goal (M8.2) | Time goals: seconds inside the period, split at the edges like every total; a running timer counts up to now. Session goals: sessions that start in the period and last at least 10 minutes |
 | 34 | When a new goal starts (M8.2) | At the start of the current period, so time already logged this week counts |
 | 35 | Editing a goal (M8.2) | A new target applies from now; past periods keep the old one. "Renew" off makes a one-off goal that runs until a chosen day (default: the end of the current period) |
+| 36 | Platform after the install problem (M10) | A website (installable to the Home Screen, works offline) instead of the iOS build for now |
+| 37 | Hosting (M10) | GitHub Pages: free, from the existing DayLog repository. No server, no backend: data stays in each phone's browser |
+| 38 | Check-ins on the web (M10) | A website can't notify while it is closed. A check-in only ends a session if it was shown (on screen, or as a notification while the page is open in the background) and then went unanswered for one more interval; the session ends at the check-in's due time. Check-ins that fell due while the page was closed are asked about on return ("Still going" / "Stop now" / "I stopped earlier…") |
+| 39 | Time zone on the web (M10) | Days and weeks follow the device's time zone; the per-profile time zone setting is not offered |
+| 40 | Backups (M10) | Settings can download a JSON backup of everything on the device and restore one (rows merged by id, newer `updatedAt` wins), because clearing Safari's website data deletes the logs |
+| 41 | Overlap warning on edit (M10) | Shown only when the times are new or changed, not for a note or category edit |
 
 ## 11. Known gaps (found while building; each has an owner milestone)
 
@@ -619,6 +641,9 @@ Prak chose "Include Goals now" on 2026-12-18.
 - **M7 (accepted):** a VACUUM would desync the notes index (see migration v4); the app never runs one.
 - **M6 (accepted):** a session row on Today shows the session's full length; only the totals are clamped to the day.
 - **M8.2 (accepted):** a session goal counts a session in the period it started in, even if it runs past midnight into the next period.
+
+- **M10 (accepted):** browser storage can be cleared by the user (Safari > Clear History and Website Data); Settings explains this and offers backups. Data on two phones is separate, like the iOS plan, until a sync backend exists.
+- **M10 (accepted):** iOS Safari only allows web notifications for sites added to the Home Screen, and only while the page runs; DayLog asks on return instead.
 
 ## 12. Still open (small, can wait until the milestone)
 
